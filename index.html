@@ -735,7 +735,7 @@ const FILTERS_SO = [
   {key:"zone",   type:"sel",   field:"zone",    label:"การไฟฟ้าเขต"},
   {key:"peazone",type:"combo", field:"peazone", label:"เขตการไฟฟ้า"},
   {key:"status", type:"sel",   field:"status",  label:"สถานะ PEA/MEA"},
-  {key:"peadoc", type:"text",  field:"pea_doc_no", label:"เลขที่หนังสือออก/เลขที่เส้นทาง (CCM)"},
+  {key:"peadoc", type:"text",  field:"pea_doc_no", label:"เลขที่หนังสือออก"},
   {key:"route",  type:"text",  field:"route",   label:"ชื่อเส้นทาง"},
   {key:"origin", type:"text",  field:"origin",  label:"ต้นทาง"},
   {key:"dest",   type:"text",  field:"dest",    label:"ปลายทาง"},
@@ -1248,7 +1248,7 @@ function soColIdx(header){
     diameter: prov>=0 ? prov+2 : -1,
     km: prov>=0 ? prov+3 : -1,
     poles: prov>=0 ? prov+4 : -1,
-    zone: find("เขต"), peazone: find("เขตการไฟฟ้า"), no_permit: find("ขอ Permission"),
+    zone: find("เขต"), peazone: find("เขตการไฟฟ้า"), no_permit: find("ไม่ขอ Permission"),
     nbtc_no: find("เลขที่ NBTC"), nbtc_approve_no: find("เลขที่เห็นชอบ NBTC"),
     pea_doc_no: find("เลขที่หนังสือออก"), tams_no: find("เลขที่คำร้อง (TAMS)"),
     status: find("สถานะ PEA,MEA"), permit_doc_no: find("เลขที่หนังสืออนุญาตพาดสาย"),
@@ -1306,12 +1306,49 @@ function fetchSheet(w){
     document.body.appendChild(script);
   });
 }
-function ensureLoaded(key){ const w=WORKSPACES[key]; return w.cache ? Promise.resolve(w.cache) : fetchSheet(w); }
+// Service Order ต้องอ่านผ่าน Apps Script: gviz คืนเฉพาะแถวที่มองเห็นหลังกรองในชีต
+// ตรวจ capability ก่อน POST เพราะ Apps Script เวอร์ชันเก่าจะตีความ action ที่ไม่รู้จักเป็นการเพิ่มแถว
+async function readAllSO(w){
+  if(!settings.url || !authToken) throw new Error("กรุณาเข้าสู่ระบบและตั้งค่า Web App URL ก่อนโหลด Service Order");
+  const pingRes = await fetch(settings.url+(settings.url.includes("?")?"&":"?")+"ping=1", {mode:"cors"});
+  const capability = await pingRes.json();
+  if(!capability.readPage) throw new Error("ต้องอัปเดตและ redeploy Apps Script เวอร์ชันใหม่ก่อนโหลด Service Order");
+  const pageSize = 1500;
+  const readPage = async offset=>{
+    const res = await fetch(settings.url, {
+      method:"POST", mode:"cors", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"readPage", sheet:w.sheet, offset, limit:pageSize, token:authToken})
+    });
+    const j = await res.json();
+    if(!j || j.ok===false || !Array.isArray(j.rows)) throw writeError_(j, "โหลด Service Order ไม่สำเร็จ");
+    return j;
+  };
+  const first = await readPage(0);
+  const parts = [first.rows];
+  const total = first.total;
+  if(!Number.isInteger(total) || total<0) throw new Error("จำนวนแถวจาก Service Order ไม่ถูกต้อง");
+  if(WS==="so") $("tblInfo").textContent=`กำลังโหลด Service Order ${Math.min(pageSize,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
+  for(let offset=pageSize; offset<total; offset+=pageSize*3){
+    const offsets = [offset, offset+pageSize, offset+pageSize*2].filter(x=>x<total);
+    const batch = await Promise.all(offsets.map(readPage));
+    batch.forEach(x=>parts.push(x.rows));
+    if(WS==="so") $("tblInfo").textContent=`กำลังโหลด Service Order ${Math.min(offset+pageSize*batch.length,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
+  }
+  const rows = parts.flat();
+  w.cache = rows;
+  return rows;
+}
+function fetchWorkspace(w){
+  if(w.mode!=="so") return fetchSheet(w);
+  if(!w.loading) w.loading=readAllSO(w).finally(()=>{ w.loading=null; });
+  return w.loading;
+}
+function ensureLoaded(key){ const w=WORKSPACES[key]; return w.cache ? Promise.resolve(w.cache) : fetchWorkspace(w); }
 
 // โหลด workspace ปัจจุบันแล้วอัปเดตหน้าจอ
 function loadDirect(){
   const reqWS = WS, w = WORKSPACES[reqWS];
-  return fetchSheet(w).then(rows=>{
+  return fetchWorkspace(w).then(rows=>{
     if(WS===reqWS){   // อัปเดตเฉพาะถ้ายังอยู่ workspace เดิม (กันสลับระหว่างโหลด)
       DATA = rows;
       directConnected = true; updateConn();
@@ -1319,6 +1356,10 @@ function loadDirect(){
       if(w.canAdd) suggestNextNode();
       toast("โหลด "+w.title+" "+rows.length+" รายการสำเร็จ","ok");
     }
+  }).catch(err=>{
+    if(err.authError && err.needLogin){ clearAuth(); renderAuthUI(); showGate(); }
+    if(WS===reqWS) $("tblInfo").textContent="โหลด "+w.title+" ไม่สำเร็จ: "+err.message;
+    toast("โหลด "+w.title+" ไม่สำเร็จ: "+err.message,"err");
   });
 }
 async function loadFromSheet(){
@@ -1515,7 +1556,7 @@ function getSheet_(name){
 function doGet(e){
   try{
     if(e && e.parameter && e.parameter.ping){
-      return json_({ok:true, msg:"pong"});
+      return json_({ok:true, msg:"pong", readPage:true});
     }
     var sh = getSheet_(e && e.parameter ? e.parameter.sheet : "");
     var values = sh.getDataRange().getValues();
@@ -1537,6 +1578,7 @@ function doPost(e){
     var body = JSON.parse(e.postData.contents);
     var auth = verifyUser_(body.token);   // ตรวจสิทธิ์ก่อนเขียน — เฉพาะอีเมลในทีม
     if(!auth.ok) return json_({ok:false, authError:true, error:auth.error});
+    if(body.action === "readPage") return readPage_(body.sheet, body.offset, body.limit);
     var sh = getSheet_(body.sheet);
     var rec = body.record || {};
     var who = auth.email;                 // อีเมลที่ตรวจสอบจริง (ปลอมไม่ได้)
@@ -1591,13 +1633,44 @@ function soColMap_(header){
   return {
     node:node, year:node>0?node-1:-1, route:find("ชื่อเส้นทาง"), prov:prov,
     core:prov>=0?prov+1:-1, diameter:prov>=0?prov+2:-1, km:prov>=0?prov+3:-1, poles:prov>=0?prov+4:-1,
-    zone:find("เขต"), peazone:find("เขตการไฟฟ้า"), no_permit:find("ขอ Permission"),
+    zone:find("เขต"), peazone:find("เขตการไฟฟ้า"), no_permit:find("ไม่ขอ Permission"),
     nbtc_no:find("เลขที่ NBTC"), nbtc_approve_no:find("เลขที่เห็นชอบ NBTC"),
     pea_doc_no:find("เลขที่หนังสือออก"), tams_no:find("เลขที่คำร้อง (TAMS)"),
     status:find("สถานะ PEA,MEA"), permit_doc_no:find("เลขที่หนังสืออนุญาตพาดสาย"),
     permit_no:find("เลขที่ อนุญาต"), origin:find("ต้นทาง"), dest:find("ปลายทาง"),
     note:find("หมายเหตุ"), doc_link:find("Link เก็บเอกสาร")
   };
+}
+// อ่านทุกแถวรวมแถวที่ถูกซ่อนด้วย filter ในชีต; gviz ส่งมาเฉพาะแถวที่มองเห็น
+function readPage_(sheetName, offset, limit){
+  if(sheetName !== "Service Order") return json_({ok:false, error:"readPage รองรับเฉพาะ Service Order"});
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(sheetName);
+  if(!sh) return json_({ok:false, error:"ไม่พบชีต Service Order"});
+  var head = sh.getRange(2,1,1,sh.getLastColumn()).getDisplayValues()[0]
+    .map(function(v){ return String(v||"").replace(/\\s+/g," ").trim(); });
+  var map = soColMap_(head);
+  if(map.node<0 || map.route<0 || map.pea_doc_no<0) return json_({ok:false, error:"หัวคอลัมน์ Service Order ไม่ตรงกับโค้ด"});
+  var start = Math.max(0, Math.floor(Number(offset)||0));
+  var pageSize = Math.min(1500, Math.max(1, Math.floor(Number(limit)||1000)));
+  var total = Math.max(0, sh.getLastRow()-2);
+  var count = Math.min(pageSize, Math.max(0,total-start));
+  if(!count) return json_({ok:true, offset:start, total:total, rows:[]});
+  var maxCol=0;
+  for(var k in map) if(map[k]>maxCol) maxCol=map[k];
+  var vals=sh.getRange(start+3,1,count,maxCol+1).getValues();
+  var rows=[];
+  for(var i=0;i<vals.length;i++){
+    var row={};
+    for(var key in map){
+      var col=map[key];
+      if(col<0) continue;
+      var value=vals[i][col];
+      if(key==="year" && value instanceof Date) value=value.getFullYear();
+      row[key]=value==null?"":value;
+    }
+    if(row.node || row.route) rows.push(row);
+  }
+  return json_({ok:true, offset:start, total:total, rows:rows});
 }
 function updateRowSO_(sh, rec, who){
   var values = sh.getDataRange().getValues();
@@ -1704,8 +1777,12 @@ const fmtK = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
 
 async function openDashboard(){
   $("dashCards").innerHTML = '<div class="dash-empty">⏳ กำลังโหลดข้อมูล SN + Service Order…</div>';
-  await Promise.all([ensureLoaded("sn"), ensureLoaded("so")]);
-  renderDashboard();
+  try{
+    await Promise.all([ensureLoaded("sn"), ensureLoaded("so")]);
+    renderDashboard();
+  }catch(err){
+    $("dashCards").innerHTML = `<div class="dash-empty">โหลดแดชบอร์ดไม่สำเร็จ: ${esc(err.message)}</div>`;
+  }
 }
 function renderDashboard(){
   const sn = WORKSPACES.sn.cache||[], so = WORKSPACES.so.cache||[];
