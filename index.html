@@ -580,6 +580,7 @@ function onGoogleCredential(resp){
   document.getElementById("authModal").classList.remove("show");
   toast("เข้าสู่ระบบ: "+authUser.email, "ok");
   if(pendingAfterLogin){ const fn=pendingAfterLogin; pendingAfterLogin=null; setTimeout(fn,50); }
+  else if(!ws().cache) loadDirect();
 }
 function initGoogleAuth(){
   if(!(window.google && google.accounts && google.accounts.id)){ return setTimeout(initGoogleAuth,300); }
@@ -1306,13 +1307,14 @@ function fetchSheet(w){
     document.body.appendChild(script);
   });
 }
-// Service Order ต้องอ่านผ่าน Apps Script: gviz คืนเฉพาะแถวที่มองเห็นหลังกรองในชีต
+// อ่านข้อมูล SN และ Service Order ผ่าน Apps Script แบบแบ่งช่วง
 // ตรวจ capability ก่อน POST เพราะ Apps Script เวอร์ชันเก่าจะตีความ action ที่ไม่รู้จักเป็นการเพิ่มแถว
-async function readAllSO(w){
-  if(!settings.url || !authToken) throw new Error("กรุณาเข้าสู่ระบบและตั้งค่า Web App URL ก่อนโหลด Service Order");
+async function readAllRows(w){
+  if(!settings.url || !authToken) throw new Error("กรุณาเข้าสู่ระบบและตั้งค่า Web App URL ก่อนโหลด "+w.title);
   const pingRes = await fetch(settings.url+(settings.url.includes("?")?"&":"?")+"ping=1", {mode:"cors"});
   const capability = await pingRes.json();
-  if(!capability.readPage) throw new Error("ต้องอัปเดตและ redeploy Apps Script เวอร์ชันใหม่ก่อนโหลด Service Order");
+  if(!capability.readPage || (w.sheet==="SN" && !capability.readPageSN))
+    throw new Error("ต้องอัปเดตและ redeploy Apps Script เวอร์ชันใหม่ก่อนโหลด "+w.title);
   const pageSize = 1500;
   const readPage = async offset=>{
     const res = await fetch(settings.url, {
@@ -1320,27 +1322,26 @@ async function readAllSO(w){
       body:JSON.stringify({action:"readPage", sheet:w.sheet, offset, limit:pageSize, token:authToken})
     });
     const j = await res.json();
-    if(!j || j.ok===false || !Array.isArray(j.rows)) throw writeError_(j, "โหลด Service Order ไม่สำเร็จ");
+    if(!j || j.ok!==true || j.offset!==offset || !Array.isArray(j.rows)) throw writeError_(j, "โหลด "+w.title+" ไม่สำเร็จ");
     return j;
   };
   const first = await readPage(0);
   const parts = [first.rows];
   const total = first.total;
-  if(!Number.isInteger(total) || total<0) throw new Error("จำนวนแถวจาก Service Order ไม่ถูกต้อง");
-  if(WS==="so") $("tblInfo").textContent=`กำลังโหลด Service Order ${Math.min(pageSize,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
+  if(!Number.isInteger(total) || total<0) throw new Error("จำนวนแถวจาก "+w.title+" ไม่ถูกต้อง");
+  if(ws()===w) $("tblInfo").textContent=`กำลังโหลด ${w.title} ${Math.min(pageSize,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
   for(let offset=pageSize; offset<total; offset+=pageSize*3){
     const offsets = [offset, offset+pageSize, offset+pageSize*2].filter(x=>x<total);
     const batch = await Promise.all(offsets.map(readPage));
     batch.forEach(x=>parts.push(x.rows));
-    if(WS==="so") $("tblInfo").textContent=`กำลังโหลด Service Order ${Math.min(offset+pageSize*batch.length,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
+    if(ws()===w) $("tblInfo").textContent=`กำลังโหลด ${w.title} ${Math.min(offset+pageSize*batch.length,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
   }
-  const rows = parts.flat();
+  const rows = w.sheet==="SN" ? parts.flat().map(normalizeRow) : parts.flat();
   w.cache = rows;
   return rows;
 }
 function fetchWorkspace(w){
-  if(w.mode!=="so") return fetchSheet(w);
-  if(!w.loading) w.loading=readAllSO(w).finally(()=>{ w.loading=null; });
+  if(!w.loading) w.loading=readAllRows(w).finally(()=>{ w.loading=null; });
   return w.loading;
 }
 function ensureLoaded(key){ const w=WORKSPACES[key]; return w.cache ? Promise.resolve(w.cache) : fetchWorkspace(w); }
@@ -1556,7 +1557,7 @@ function getSheet_(name){
 function doGet(e){
   try{
     if(e && e.parameter && e.parameter.ping){
-      return json_({ok:true, msg:"pong", readPage:true});
+      return json_({ok:true, msg:"pong", readPage:true, readPageSN:true});
     }
     var sh = getSheet_(e && e.parameter ? e.parameter.sheet : "");
     var values = sh.getDataRange().getValues();
@@ -1578,7 +1579,9 @@ function doPost(e){
     var body = JSON.parse(e.postData.contents);
     var auth = verifyUser_(body.token);   // ตรวจสิทธิ์ก่อนเขียน — เฉพาะอีเมลในทีม
     if(!auth.ok) return json_({ok:false, authError:true, error:auth.error});
-    if(body.action === "readPage") return readPage_(body.sheet, body.offset, body.limit);
+    if (body.action === "readPage") {
+      return body.sheet === "SN" ? readPageSN_(body.offset, body.limit) : readPage_(body.sheet, body.offset, body.limit);
+    }
     var sh = getSheet_(body.sheet);
     var rec = body.record || {};
     var who = auth.email;                 // อีเมลที่ตรวจสอบจริง (ปลอมไม่ได้)
@@ -1672,6 +1675,35 @@ function readPage_(sheetName, offset, limit){
   }
   return json_({ok:true, offset:start, total:total, rows:rows});
 }
+function readPageSN_(offset, limit) {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sh = ss.getSheetByName("SN");
+  var width = sh ? sh.getLastColumn() : 0;
+  if (!width) return json_({ok:false, error:"ไม่พบหัวตาราง SN"});
+  var keys = sh.getRange(1, 1, 1, width).getDisplayValues()[0].map(function (label) {
+    var key = cleanKey_(label);
+    return Object.prototype.hasOwnProperty.call(ALIAS_CLEAN, key) ? ALIAS_CLEAN[key] : "";
+  });
+  if (keys.indexOf("node") < 0) return json_({ok:false, error:"ไม่พบหัวคอลัมน์ Service NODE"});
+  var start = Math.max(0, Math.floor(Number(offset) || 0));
+  var pageSize = Math.min(1500, Math.max(1, Math.floor(Number(limit) || 1000)));
+  var total = Math.max(0, sh.getLastRow() - 1);
+  var count = Math.min(pageSize, Math.max(0, total - start));
+  var zone = ss.getSpreadsheetTimeZone();
+  var rows = count ? sh.getRange(start + 2, 1, count, width).getValues().map(function (cells) {
+    var row = {};
+    keys.forEach(function (key, col) {
+      if (!key || (row[key] != null && row[key] !== "")) return;
+      var value = cells[col];
+      row[key] = value instanceof Date
+        ? Utilities.formatDate(value, zone, key === "year" ? "yyyy" : "yyyy-MM-dd")
+        : value;
+    });
+    return row;
+  }).filter(function (row) { return row.node || row.route; }) : [];
+  return json_({ok:true, offset:start, total:total, rows:rows});
+}
+
 function updateRowSO_(sh, rec, who){
   var values = sh.getDataRange().getValues();
   if(values.length < 3) return json_({ok:false, error:"ชีต Service Order ไม่มีข้อมูล"});
@@ -1869,8 +1901,7 @@ restoreAuth();
 renderAuthUI();
 if(!authUser) showGate();   // ถ้ายังไม่มี session ที่ใช้ได้ → โชว์หน้า login ทันที (กันจอกะพริบถ้า session ยังไม่หมดอายุ)
 initGoogleAuth();
-// เชื่อมตรง + โหลดข้อมูลจาก workspace ปัจจุบันอัตโนมัติเมื่อเปิดแอป
-loadDirect();
+if(authToken) loadDirect();
 </script>
 <script>
 (function(){
