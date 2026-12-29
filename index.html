@@ -265,6 +265,25 @@ tbody tr:hover{background:var(--brand-soft)}
 .gate-card p{font-size:13px;color:var(--muted);margin-bottom:26px;line-height:1.6}
 .gate-card #gateBtn{display:flex;justify-content:center;min-height:44px}
 .gate-hint{margin-top:18px;font-size:12px;color:var(--muted)}
+
+/* Approved dashboard layout, December 2026 */
+#panel-dashboard .dash-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel-dashboard .dcard::before{background:var(--dash-color,var(--brand))}
+#panel-dashboard .dcard .dv{margin-top:10px;font-size:clamp(23px,2.1vw,32px)}
+.dash-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dash-controls select{width:auto;min-width:90px}
+.dash-segment{display:flex;border:1px solid var(--border-2);border-radius:10px;overflow:hidden}
+.dash-segment button{font:inherit;background:var(--card);border:0;padding:10px 18px;cursor:pointer;color:var(--ink-2)}
+.dash-segment button.active{background:var(--brand);color:white;font-weight:600}
+.dash-activity{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.activity-card{border:1px solid color-mix(in srgb,var(--event-color) 35%,white);border-top:3px solid var(--event-color);border-radius:12px;padding:15px 12px;background:color-mix(in srgb,var(--event-color) 4%,white)}
+.activity-label{font-size:15px;font-weight:600;color:var(--event-color);margin-bottom:10px}.activity-card strong{font-size:28px;font-variant-numeric:tabular-nums}.activity-card>span{font-size:12px;color:var(--muted)}
+.activity-card p{font-size:11.5px;margin:10px 0 0;color:var(--ink-2);min-height:36px}.dash-note{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+.dash-scroll{overflow:auto}.backlog-scroll{max-height:290px}.dash-scroll table{width:100%;border-collapse:collapse;font-size:12.5px}.dash-scroll th{background:var(--soft);text-align:left;white-space:nowrap}.dash-scroll td,.dash-scroll th{padding:10px 12px;border-bottom:1px solid var(--border)}
+.dash-scroll tbody tr:hover{background:var(--brand-soft)}.dash-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:15px}.dash-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.selected-month{background:var(--brand-soft);border-radius:6px}.dash-alert{padding:20px;border:1px solid var(--red);color:var(--red);border-radius:12px;margin-bottom:18px}.dash-quality{font-size:12px;color:var(--ink-2)}.dash-quality summary{cursor:pointer;font-weight:600}
+@media(max-width:1200px){.dash-activity{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){#panel-dashboard .dash-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-activity{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.dash-segment button{padding:9px 11px}#panel-dashboard .dash-cards{grid-template-columns:1fr}.activity-card{padding:12px 9px}}
+
 </style>
 </head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -350,31 +369,14 @@ tbody tr:hover{background:var(--brand-soft)}
 
     <!-- ============ TAB: DASHBOARD ============ -->
     <section class="panel" id="panel-dashboard" data-screen-label="แดชบอร์ด">
-      <div class="dash-head">
-        <div class="section-title" style="margin:0">ภาพรวมข้อมูล (SN + Service Order)</div>
-        <button class="btn btn-ghost btn-sm" id="dashRefresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>รีเฟรชข้อมูล</button>
-      </div>
-      <div id="dashCards"></div>
-      <div class="card chart-card">
-        <div class="chart-title">จำนวนรายการต่อปี
-          <span class="chart-legend"><span class="lg lg-sn"></span>SN <span class="lg lg-so"></span>Service Order</span>
-        </div>
-        <div id="dashYear"></div>
-      </div>
-      <div class="dash-2col">
-        <div class="card chart-card">
-          <div class="chart-title">สัดส่วนสถานะ PEA/MEA (รวม SN+SO)</div>
-          <div id="dashStatus"></div>
-        </div>
-        <div class="card chart-card">
-          <div class="chart-title">การยื่นรายเดือน
-            <span class="muted" style="font-weight:400;font-size:11.5px">(อ้างอิงวันที่ออกหนังสือ NBTC/PEA — เฉพาะ SN)</span>
-          </div>
-          <div style="margin:2px 0 16px"><label class="fl" style="display:inline;margin-right:9px">ปี</label><select id="dashMonthYear" style="width:auto"></select></div>
-          <div id="dashMonthly"></div>
-        </div>
-      </div>
-    </section>
+  <div class="dash-head"><div class="section-title" style="margin:0">ภาพรวมการขออนุญาตพาดสาย</div>
+    <div class="dash-controls"><div class="dash-segment" aria-label="ชุดข้อมูลแดชบอร์ด"><button type="button" data-dash-scope="all" class="active">ทั้งหมด (SN + SO)</button><button type="button" data-dash-scope="so">SO</button><button type="button" data-dash-scope="sn">SN</button></div><button type="button" class="btn btn-ghost btn-sm" id="dashRefresh">↻ รีเฟรชข้อมูล</button></div>
+  </div><div id="dashCards"></div>
+  <div class="card chart-card"><div class="dash-head"><h2 class="chart-title" style="margin:0">ความเคลื่อนไหวรายเดือน</h2><div class="dash-controls"><label for="dashMonth">เดือน</label><select id="dashMonth"><option value="1">ม.ค.</option><option value="2">ก.พ.</option><option value="3">มี.ค.</option><option value="4">เม.ย.</option><option value="5">พ.ค.</option><option value="6">มิ.ย.</option><option value="7">ก.ค.</option><option value="8">ส.ค.</option><option value="9">ก.ย.</option><option value="10">ต.ค.</option><option value="11">พ.ย.</option><option value="12">ธ.ค.</option></select><label for="dashMonthYear">ปี (ค.ศ.)</label><select id="dashMonthYear"></select></div></div><div class="dash-activity" id="dashActivity"></div><p class="dash-note">งานค้างนับเฉพาะรอดำเนินการที่ยังไม่เริ่ม ไม่รวมงานที่ยื่นแล้ว · งานเดียวอาจผ่านหลายขั้นตอนในเดือนเดียว จึงไม่รวมยอดทั้ง 6 ช่อง</p></div>
+  <div class="dash-2col"><div class="card chart-card"><h2 class="chart-title">แนวโน้มความเคลื่อนไหวรายเดือน</h2><div id="dashMonthly"></div></div><div class="card chart-card"><h2 class="chart-title">งานค้างที่ต้องติดตาม</h2><div id="dashBacklog"></div></div></div>
+  <div class="card chart-card"><h2 class="chart-title">เปรียบเทียบ SN และ SO</h2><div id="dashCompare"></div></div>
+  <details class="card chart-card dash-quality" id="dashQuality"></details>
+</section>
 
     <!-- ============ TAB 3: ENTRY ============ -->
     <section class="panel" id="panel-entry" data-screen-label="กรอกข้อมูล">
@@ -1240,7 +1242,16 @@ const soNorm = s => String(s==null?"":s).replace(/\s+/g," ").trim();
 function soColIdx(header){
   const find = lbl => header.indexOf(lbl);
   const node = find("VPN"), prov = find("Province");
+  const paired=(documentLabel,dateLabel,before)=>{
+    const at=find(documentLabel),di=at+(before?-1:1);
+    return at>=0&&header[di]===dateLabel?di:-1;
+  };
   return {
+    
+    so_id:find("Service Order"), so_date:find("วันที่ SO"),
+    nbtc_issue_date:paired("เลขที่ NBTC","วันที่ NBTC",true), nbtc_permit_date:paired("เลขที่เห็นชอบ NBTC","วันที่ NBTC",true),
+    pea_issue_date:paired("เลขที่หนังสือออก","วันที่ออกเอกสาร",true), permit_date:paired("เลขที่หนังสืออนุญาตพาดสาย","ลงวันที่",false),
+    over_100:find("เกิน 100 mm."),
     node: node,
     year: node>0 ? node-1 : -1,            // คอลัมน์ก่อน VPN
     route: find("ชื่อเส้นทาง"),
@@ -1313,7 +1324,7 @@ async function readAllRows(w){
   if(!settings.url || !authToken) throw new Error("กรุณาเข้าสู่ระบบและตั้งค่า Web App URL ก่อนโหลด "+w.title);
   const pingRes = await fetch(settings.url+(settings.url.includes("?")?"&":"?")+"ping=1", {mode:"cors"});
   const capability = await pingRes.json();
-  if(!capability.readPage || (w.sheet==="SN" && !capability.readPageSN))
+  if(!capability.readPage || !capability.dashboardDates || (w.sheet==="SN" && !capability.readPageSN))
     throw new Error("ต้องอัปเดตและ redeploy Apps Script เวอร์ชันใหม่ก่อนโหลด "+w.title);
   const pageSize = 1500;
   const readPage = async offset=>{
@@ -1358,9 +1369,9 @@ function loadDirect(){
       toast("โหลด "+w.title+" "+rows.length+" รายการสำเร็จ","ok");
     }
   }).catch(err=>{
-    if(err.authError && err.needLogin){ clearAuth(); renderAuthUI(); showGate(); }
-    if(WS===reqWS) $("tblInfo").textContent="โหลด "+w.title+" ไม่สำเร็จ: "+err.message;
-    toast("โหลด "+w.title+" ไม่สำเร็จ: "+err.message,"err");
+    if(err.authError && err.needLogin){clearAuth();renderAuthUI();showGate();}
+    if(WS===reqWS){directConnected=false;updateConn();$("tblInfo").textContent="โหลดข้อมูลไม่สำเร็จ";}
+    toast(err.message||"โหลดข้อมูลไม่สำเร็จ","err");
   });
 }
 async function loadFromSheet(){
@@ -1458,311 +1469,7 @@ $("loadBtn").onclick=loadDirect;
 $("loadBtn2").onclick=loadDirect;
 
 // ---------- Apps Script code ----------
-const APPS_SCRIPT = `// ===== ITEL Pole-Attachment — Google Apps Script Web App =====
-// หัวตาราง (row 1) ของชีต SN เป็นภาษาไทย โค้ดนี้แมปคีย์อังกฤษจากฟอร์ม
-// (node, year, ...) -> หัวคอลัมน์ไทยให้อัตโนมัติ ข้อมูลจึงลงตรงช่อง
-
-var SHEET_ID = "1NYecnRx9H7nvskicAfEQXdLfkYrdUMhtpvtwszi58co";
-var DEFAULT_SHEET = "SN";
-
-// ===== สิทธิ์การเขียน: เฉพาะอีเมลในทีม (ตรวจ Google ID token ฝั่งเซิร์ฟเวอร์) =====
-var GOOGLE_CLIENT_ID = "904839558573-0rq8hunomu07ijtebmb65sdgubhgm9l4.apps.googleusercontent.com";
-// >>> ใส่อีเมลทีมที่อนุญาตให้บันทึก/แก้ไข (ตัวพิมพ์เล็ก) <<<
-var ALLOWED_EMAILS = [
-  "permission.interlink@gmail.com",
-  "narinete8@gmail.com",
-  "atipat63@gmail.com",
-  "suwat.suansong@gmail.com",
-  "thonsee6@gmail.com",
-  "po.dudee@gmail.com",
-  "c.suphote@gmail.com",
-  "maxgaman22@gmail.com",
-  "noppoldeenok@gmail.com",
-  "komettelecom@gmail.com",
-  "demonlnt2@gmail.com",
-  "pankhongwiroj@gmail.com",
-  "pasit.neung@gmail.com",
-  "itel.supanut@gmail.com",
-  "kritsada.promt@gmail.com",
-  "heroperper@gmail.com",
-  "songsit682@gmail.com",
-  "freshshina2236@gmail.com",
-  "valzione@gmail.com",
-  "na.shanapong@gmail.com",
-  "poor.adiphat010@gmail.com",
-  "amnard2543@gmail.com"
-];
-var ALLOWED_SHEET = "Allowed";   // แท็บชีตเก็บรายชื่ออีเมล (คอลัมน์ A) — แก้ในชีตได้เลย
-function getAllowedEmails_(){
-  var cache = CacheService.getScriptCache();
-  var cached = cache.get("allowed_emails");
-  if(cached) return JSON.parse(cached);
-  var emails = [];
-  try{
-    var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(ALLOWED_SHEET);
-    if(sh && sh.getLastRow()>0){
-      var vals = sh.getRange(1,1,sh.getLastRow(),1).getValues();
-      for(var i=0;i<vals.length;i++){
-        var em = String(vals[i][0]||"").trim().toLowerCase();
-        if(em && em.indexOf("@")>0) emails.push(em);
-      }
-    }
-  }catch(e){}
-  if(!emails.length) emails = ALLOWED_EMAILS.map(function(x){return x.toLowerCase();});
-  cache.put("allowed_emails", JSON.stringify(emails), 120);
-  return emails;
-}
-function verifyUser_(token){
-  if(!token) return {ok:false, error:"ยังไม่ได้เข้าสู่ระบบ"};
-  try{
-    var r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(token), {muteHttpExceptions:true});
-    if(r.getResponseCode()!==200) return {ok:false, error:"เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่"};
-    var info = JSON.parse(r.getContentText());
-    if(String(info.aud)!==GOOGLE_CLIENT_ID) return {ok:false, error:"token ไม่ตรงกับแอป"};
-    var email = String(info.email||"").toLowerCase();
-    if(getAllowedEmails_().indexOf(email)<0) return {ok:false, error:"อีเมลนี้ไม่มีสิทธิ์บันทึก: "+(info.email||"")};
-    return {ok:true, email:info.email};
-  }catch(err){ return {ok:false, error:"ตรวจสอบสิทธิ์ไม่สำเร็จ: "+err}; }
-}
-
-var HEADER_ALIAS = {
-  "Service NODE":"node","ปี":"year","ชื่อเส้นทาง":"route",
-  "Province":"prov","จังหวัด":"prov","ประเภทงาน":"type",
-  "ขนาดสาย Core.":"core","ขนาดสาย Core":"core","Core":"core",
-  "Diameter (mm.)":"diameter","ระยะทาง (km)":"km","ระยะทาง":"km",
-  "จำนวน (ต้น)":"poles","จำนวนเสา":"poles",
-  "จำนวน เสาเขียว":"poles_green","จำนวน เสาแดง":"poles_red","จำนวน เสาเทา":"poles_gray",
-  "เขต":"zone","การไฟฟ้าเขต":"zone","เขตการไฟฟ้า":"peazone",
-  "วันที่ออกหนังสือ NBTC":"nbtc_issue_date","เลขที่ NBTC":"nbtc_no",
-  "วันที่อนุญาต NBTC":"nbtc_permit_date","เลขที่อนุญาต NBTC":"nbtc_permit_no",
-  "วันที่ออกหนังสือ PEA/MEA":"pea_issue_date",
-  "เลขที่หนังสือออก/เลขที่เส้นทาง(CCM)":"pea_doc_no",
-  "เลขที่คำร้อง (TAMS)/เลขที่รับเรื่อง(CCM)":"tams_no","เลขที่คำร้อง TAMS":"tams_no",
-  "เลขที่หนังสือค่าดำเนินการก่อน":"fee_doc_no","ลงวันที่(ค่าดำเนินการ)":"fee_date",
-  "สถานะ PEA,MEA":"status","สถานะ PEA/MEA":"status","สถานะ":"status",
-  "วันเริ่มพาดสาย":"start_date","จำนวนวัน":"days",
-  "เลขที่หนังสืออนุญาตพาดสาย":"permit_doc_no","วันที่อนุญาตพาดสาย":"permit_date",
-  "เลขที่ อนุญาต":"permit_no","เลขที่อนุญาต":"permit_no","หมายเหตุ":"note","Link เก็บเอกสาร":"doc_link"
-};
-function cleanKey_(s){ return String(s).replace(/\\s+/g,"").replace(/\\./g,""); }
-var ALIAS_CLEAN = (function(){ var m={}; for(var k in HEADER_ALIAS){ m[cleanKey_(k)]=HEADER_ALIAS[k]; } return m; })();
-function headerToKey_(label){ return ALIAS_CLEAN[cleanKey_(label)] || label; }
-
-function getSheet_(name){
-  var ss = SpreadsheetApp.openById(SHEET_ID);
-  var sh = ss.getSheetByName(name || DEFAULT_SHEET);
-  return sh || ss.getSheets()[0];
-}
-
-function doGet(e){
-  try{
-    if(e && e.parameter && e.parameter.ping){
-      return json_({ok:true, msg:"pong", readPage:true, readPageSN:true});
-    }
-    var sh = getSheet_(e && e.parameter ? e.parameter.sheet : "");
-    var values = sh.getDataRange().getValues();
-    if(values.length < 2) return json_([]);
-    var head = values[0];
-    var out = [];
-    for(var i=1;i<values.length;i++){
-      if(values[i].join("")==="") continue;
-      var row = {};
-      for(var j=0;j<head.length;j++){ row[headerToKey_(head[j])] = values[i][j]; }
-      out.push(row);
-    }
-    return json_(out);
-  }catch(err){ return json_({ok:false, error:String(err)}); }
-}
-
-function doPost(e){
-  try{
-    var body = JSON.parse(e.postData.contents);
-    var auth = verifyUser_(body.token);   // ตรวจสิทธิ์ก่อนเขียน — เฉพาะอีเมลในทีม
-    if(!auth.ok) return json_({ok:false, authError:true, error:auth.error});
-    if (body.action === "readPage") {
-      return body.sheet === "SN" ? readPageSN_(body.offset, body.limit) : readPage_(body.sheet, body.offset, body.limit);
-    }
-    var sh = getSheet_(body.sheet);
-    var rec = body.record || {};
-    var who = auth.email;                 // อีเมลที่ตรวจสอบจริง (ปลอมไม่ได้)
-    if(body.action === "update"){ return (body.mode==="so") ? updateRowSO_(sh, rec, who) : updateRow_(sh, rec, body.key || "node", who); }
-    var head = sh.getDataRange().getValues()[0];
-    if(!head || head.length === 0 || (head.length===1 && head[0]==="")){
-      head = Object.keys(rec);
-      sh.appendRow(head);
-    }
-    var prevRow = sh.getLastRow();
-    var row = head.map(function(h){
-      var v = rec[headerToKey_(h)];
-      return v != null ? toDate_(v) : "";
-    });
-    sh.appendRow(row);
-    var newRow = sh.getLastRow();
-    if(prevRow >= 1){
-      for(var c=0;c<row.length;c++){
-        if(row[c] instanceof Date){ sh.getRange(newRow, c+1).setNumberFormat(sh.getRange(prevRow, c+1).getNumberFormat()); }
-      }
-    }
-    stampAudit_(sh, 1, newRow, who, true);
-    return json_({ok:true, appended:row.length});
-  }catch(err){ return json_({ok:false, error:String(err)}); }
-}
-
-// แก้ไขแถวตามค่า key (เช่น node) อัปเดตเฉพาะคอลัมน์ที่ส่งมา
-function updateRow_(sh, rec, keyField, who){
-  var values = sh.getDataRange().getValues();
-  var head = values[0];
-  var keyCol = -1;
-  for(var c=0;c<head.length;c++){ if(headerToKey_(head[c])===keyField){ keyCol=c; break; } }
-  if(keyCol<0) return json_({ok:false, error:"ไม่พบคอลัมน์ key: "+keyField});
-  var target = String(rec[keyField]);
-  for(var r=1;r<values.length;r++){
-    if(String(values[r][keyCol])===target){
-      for(var cc=0;cc<head.length;cc++){
-        var key = headerToKey_(head[cc]);
-        if(rec.hasOwnProperty(key)){ sh.getRange(r+1, cc+1).setValue(rec[key]!=null?toDate_(rec[key]):""); }
-      }
-      stampAudit_(sh, 1, r+1, who, false);
-      return json_({ok:true, updated:r+1});
-    }
-  }
-  return json_({ok:false, error:"ไม่พบแถวที่ "+keyField+" = "+target});
-}
-
-// Service Order: หัวตารางแถว 2, คอลัมน์ตัวเลขไม่มีหัว (อ้างตำแหน่งจาก VPN/Province)
-function soColMap_(header){
-  function find(l){ return header.indexOf(l); }
-  var node=find("VPN"), prov=find("Province");
-  return {
-    node:node, year:node>0?node-1:-1, route:find("ชื่อเส้นทาง"), prov:prov,
-    core:prov>=0?prov+1:-1, diameter:prov>=0?prov+2:-1, km:prov>=0?prov+3:-1, poles:prov>=0?prov+4:-1,
-    zone:find("เขต"), peazone:find("เขตการไฟฟ้า"), no_permit:find("ไม่ขอ Permission"),
-    nbtc_no:find("เลขที่ NBTC"), nbtc_approve_no:find("เลขที่เห็นชอบ NBTC"),
-    pea_doc_no:find("เลขที่หนังสือออก"), tams_no:find("เลขที่คำร้อง (TAMS)"),
-    status:find("สถานะ PEA,MEA"), permit_doc_no:find("เลขที่หนังสืออนุญาตพาดสาย"),
-    permit_no:find("เลขที่ อนุญาต"), origin:find("ต้นทาง"), dest:find("ปลายทาง"),
-    note:find("หมายเหตุ"), doc_link:find("Link เก็บเอกสาร")
-  };
-}
-// อ่านทุกแถวรวมแถวที่ถูกซ่อนด้วย filter ในชีต; gviz ส่งมาเฉพาะแถวที่มองเห็น
-function readPage_(sheetName, offset, limit){
-  if(sheetName !== "Service Order") return json_({ok:false, error:"readPage รองรับเฉพาะ Service Order"});
-  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(sheetName);
-  if(!sh) return json_({ok:false, error:"ไม่พบชีต Service Order"});
-  var head = sh.getRange(2,1,1,sh.getLastColumn()).getDisplayValues()[0]
-    .map(function(v){ return String(v||"").replace(/\\s+/g," ").trim(); });
-  var map = soColMap_(head);
-  if(map.node<0 || map.route<0 || map.pea_doc_no<0) return json_({ok:false, error:"หัวคอลัมน์ Service Order ไม่ตรงกับโค้ด"});
-  var start = Math.max(0, Math.floor(Number(offset)||0));
-  var pageSize = Math.min(1500, Math.max(1, Math.floor(Number(limit)||1000)));
-  var total = Math.max(0, sh.getLastRow()-2);
-  var count = Math.min(pageSize, Math.max(0,total-start));
-  if(!count) return json_({ok:true, offset:start, total:total, rows:[]});
-  var maxCol=0;
-  for(var k in map) if(map[k]>maxCol) maxCol=map[k];
-  var vals=sh.getRange(start+3,1,count,maxCol+1).getValues();
-  var rows=[];
-  for(var i=0;i<vals.length;i++){
-    var row={};
-    for(var key in map){
-      var col=map[key];
-      if(col<0) continue;
-      var value=vals[i][col];
-      if(key==="year" && value instanceof Date) value=value.getFullYear();
-      row[key]=value==null?"":value;
-    }
-    if(row.node || row.route) rows.push(row);
-  }
-  return json_({ok:true, offset:start, total:total, rows:rows});
-}
-function readPageSN_(offset, limit) {
-  var ss = SpreadsheetApp.openById(SHEET_ID);
-  var sh = ss.getSheetByName("SN");
-  var width = sh ? sh.getLastColumn() : 0;
-  if (!width) return json_({ok:false, error:"ไม่พบหัวตาราง SN"});
-  var keys = sh.getRange(1, 1, 1, width).getDisplayValues()[0].map(function (label) {
-    var key = cleanKey_(label);
-    return Object.prototype.hasOwnProperty.call(ALIAS_CLEAN, key) ? ALIAS_CLEAN[key] : "";
-  });
-  if (keys.indexOf("node") < 0) return json_({ok:false, error:"ไม่พบหัวคอลัมน์ Service NODE"});
-  var start = Math.max(0, Math.floor(Number(offset) || 0));
-  var pageSize = Math.min(1500, Math.max(1, Math.floor(Number(limit) || 1000)));
-  var total = Math.max(0, sh.getLastRow() - 1);
-  var count = Math.min(pageSize, Math.max(0, total - start));
-  var zone = ss.getSpreadsheetTimeZone();
-  var rows = count ? sh.getRange(start + 2, 1, count, width).getValues().map(function (cells) {
-    var row = {};
-    keys.forEach(function (key, col) {
-      if (!key || (row[key] != null && row[key] !== "")) return;
-      var value = cells[col];
-      row[key] = value instanceof Date
-        ? Utilities.formatDate(value, zone, key === "year" ? "yyyy" : "yyyy-MM-dd")
-        : value;
-    });
-    return row;
-  }).filter(function (row) { return row.node || row.route; }) : [];
-  return json_({ok:true, offset:start, total:total, rows:rows});
-}
-
-function updateRowSO_(sh, rec, who){
-  var values = sh.getDataRange().getValues();
-  if(values.length < 3) return json_({ok:false, error:"ชีต Service Order ไม่มีข้อมูล"});
-  var header = values[1].map(function(v){ return v==null?"":String(v).replace(/\\s+/g," ").trim(); });
-  var map = soColMap_(header);
-  var keyCol = map.node;
-  if(keyCol==null || keyCol<0) return json_({ok:false, error:"ไม่พบคอลัมน์ VPN"});
-  var target = String(rec.node);
-  for(var r=2;r<values.length;r++){
-    if(String(values[r][keyCol])===target){
-      for(var k in map){
-        var col=map[k];
-        if(col>=0 && rec.hasOwnProperty(k)){ sh.getRange(r+1, col+1).setValue(rec[k]!=null?toDate_(rec[k]):""); }
-      }
-      stampAudit_(sh, 2, r+1, who, false);
-      return json_({ok:true, updated:r+1, mode:"so"});
-    }
-  }
-  return json_({ok:false, error:"ไม่พบแถว VPN = "+target});
-}
-
-// Audit: ผู้บันทึก / เวลา (สร้างคอลัมน์ให้อัตโนมัติถ้ายังไม่มี)
-var AUDIT_COLS = { created_by:"ผู้บันทึก", created_at:"วันเวลาที่บันทึก", updated_by:"แก้ไขล่าสุดโดย", updated_at:"วันเวลาที่แก้ไข" };
-function ensureAuditCols_(sh, headerRow){
-  var lastCol = sh.getLastColumn();
-  var header = sh.getRange(headerRow,1,1,lastCol).getValues()[0].map(function(v){ return String(v).replace(/\\s+/g," ").trim(); });
-  var cols = {};
-  for(var key in AUDIT_COLS){
-    var label = AUDIT_COLS[key];
-    var i = header.indexOf(label);
-    if(i<0){ lastCol++; sh.getRange(headerRow,lastCol).setValue(label); i=lastCol-1; header.push(label); }
-    cols[key]=i;
-  }
-  return cols;
-}
-function stampAudit_(sh, headerRow, dataRow, who, isNew){
-  var cols = ensureAuditCols_(sh, headerRow);
-  var now = new Date();
-  if(isNew){
-    sh.getRange(dataRow, cols.created_by+1).setValue(who);
-    sh.getRange(dataRow, cols.created_at+1).setValue(now).setNumberFormat("d/M/yyyy HH:mm");
-  }
-  sh.getRange(dataRow, cols.updated_by+1).setValue(who);
-  sh.getRange(dataRow, cols.updated_at+1).setValue(now).setNumberFormat("d/M/yyyy HH:mm");
-}
-
-// แปลงสตริงวันที่ ISO "yyyy-mm-dd" → Date จริง (เพื่อให้ชีตแสดงเป็นวันที่ไทย เช่น "12 มิ.ย. 26")
-function toDate_(v){
-  if(typeof v === "string"){
-    var m = v.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
-    if(m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
-  }
-  return v;
-}
-
-function json_(obj){
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}`;
+const APPS_SCRIPT = "/**\n * ===== ITEL Pole-Attachment — Google Apps Script Web App =====\n * เชื่อมกับ Spreadsheet: 1NYecnRx9H7nvskicAfEQXdLfkYrdUMhtpvtwszi58co\n * Sheet เริ่มต้น: SN\n *\n * วิธี Deploy:\n *   1) เปิดชีต → Extensions → Apps Script → วางโค้ดนี้ → Save\n *   2) Deploy → New deployment → เลือกประเภท \"Web app\"\n *   3) Execute as: Me  |  Who has access: Anyone  → Deploy → Authorize\n *   4) คัดลอก URL ที่ลงท้าย /exec ไปวางในแอป (แท็บตั้งค่า) แล้วกดบันทึก\n *\n * หมายเหตุ: หัวตาราง (row 1) ของชีต SN เป็นภาษาไทย โค้ดนี้จึงแมป\n * คีย์อังกฤษจากฟอร์ม (node, year, ...) -> หัวคอลัมน์ไทยให้อัตโนมัติ\n * ทำให้ข้อมูลลงตรงช่อง ไม่ต้องแก้หัวตารางในชีต\n */\n\nvar SHEET_ID = \"1NYecnRx9H7nvskicAfEQXdLfkYrdUMhtpvtwszi58co\";\nvar DEFAULT_SHEET = \"SN\";\n\n// ===== สิทธิ์การเขียน: เฉพาะอีเมลในทีม (ตรวจ Google ID token ฝั่งเซิร์ฟเวอร์) =====\nvar GOOGLE_CLIENT_ID = \"904839558573-0rq8hunomu07ijtebmb65sdgubhgm9l4.apps.googleusercontent.com\";\n// >>> ใส่อีเมลทีมที่อนุญาตให้บันทึก/แก้ไข (ตัวพิมพ์เล็ก) <<<\nvar ALLOWED_EMAILS = [\n  \"permission.interlink@gmail.com\",\n  \"narinete8@gmail.com\",\n  \"atipat63@gmail.com\",\n  \"suwat.suansong@gmail.com\",\n  \"thonsee6@gmail.com\",\n  \"po.dudee@gmail.com\",\n  \"c.suphote@gmail.com\",\n  \"maxgaman22@gmail.com\",\n  \"noppoldeenok@gmail.com\",\n  \"komettelecom@gmail.com\",\n  \"demonlnt2@gmail.com\",\n  \"pankhongwiroj@gmail.com\",\n  \"pasit.neung@gmail.com\",\n  \"itel.supanut@gmail.com\",\n  \"kritsada.promt@gmail.com\",\n  \"heroperper@gmail.com\",\n  \"songsit682@gmail.com\",\n  \"freshshina2236@gmail.com\",\n  \"valzione@gmail.com\",\n  \"na.shanapong@gmail.com\",\n  \"poor.adiphat010@gmail.com\",\n  \"amnard2543@gmail.com\"\n];\n// ชื่อแท็บชีตที่เก็บรายชื่ออีเมล (คอลัมน์ A) — แก้รายชื่อในชีตได้เลย ไม่ต้องแก้โค้ด\nvar ALLOWED_SHEET = \"Allowed\";\n// อ่านรายชื่อที่อนุญาตจากชีต (cache 2 นาที) — ถ้าชีตว่าง/ไม่มี ใช้ ALLOWED_EMAILS เป็น fallback\nfunction getAllowedEmails_() {\n  var cache = CacheService.getScriptCache();\n  var cached = cache.get(\"allowed_emails\");\n  if (cached) return JSON.parse(cached);\n  var emails = [];\n  try {\n    var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(ALLOWED_SHEET);\n    if (sh && sh.getLastRow() > 0) {\n      var vals = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();\n      for (var i = 0; i < vals.length; i++) {\n        var em = String(vals[i][0] || \"\").trim().toLowerCase();\n        if (em && em.indexOf(\"@\") > 0) emails.push(em);   // ข้ามแถวหัวตาราง/ว่าง\n      }\n    }\n  } catch (e) {}\n  if (!emails.length) emails = ALLOWED_EMAILS.map(function (x) { return x.toLowerCase(); });\n  cache.put(\"allowed_emails\", JSON.stringify(emails), 120);\n  return emails;\n}\n// ตรวจสอบ token กับ Google แล้วเช็ครายชื่อ — กันคนนอกยิง POST ตรง\nfunction verifyUser_(token) {\n  if (!token) return { ok: false, error: \"ยังไม่ได้เข้าสู่ระบบ\" };\n  try {\n    var r = UrlFetchApp.fetch(\n      \"https://oauth2.googleapis.com/tokeninfo?id_token=\" + encodeURIComponent(token),\n      { muteHttpExceptions: true });\n    if (r.getResponseCode() !== 200) return { ok: false, error: \"เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่\" };\n    var info = JSON.parse(r.getContentText());\n    if (String(info.aud) !== GOOGLE_CLIENT_ID) return { ok: false, error: \"token ไม่ตรงกับแอป\" };\n    var email = String(info.email || \"\").toLowerCase();\n    if (getAllowedEmails_().indexOf(email) < 0) return { ok: false, error: \"อีเมลนี้ไม่มีสิทธิ์บันทึก: \" + (info.email || \"\") };\n    return { ok: true, email: info.email };\n  } catch (err) {\n    return { ok: false, error: \"ตรวจสอบสิทธิ์ไม่สำเร็จ: \" + err };\n  }\n}\n\n// แมปหัวคอลัมน์ไทยในชีต -> key ของฟอร์ม (ต้องตรงกับฝั่งหน้าเว็บ)\nvar HEADER_ALIAS = {\n  \"Service NODE\":\"node\",\"ปี\":\"year\",\"ชื่อเส้นทาง\":\"route\",\n  \"Province\":\"prov\",\"จังหวัด\":\"prov\",\"ประเภทงาน\":\"type\",\n  \"ขนาดสาย Core.\":\"core\",\"ขนาดสาย Core\":\"core\",\"Core\":\"core\",\n  \"Diameter (mm.)\":\"diameter\",\"ระยะทาง (km)\":\"km\",\"ระยะทาง\":\"km\",\n  \"จำนวน (ต้น)\":\"poles\",\"จำนวนเสา\":\"poles\",\n  \"จำนวน เสาเขียว\":\"poles_green\",\"จำนวน เสาแดง\":\"poles_red\",\"จำนวน เสาเทา\":\"poles_gray\",\n  \"เขต\":\"zone\",\"การไฟฟ้าเขต\":\"zone\",\"เขตการไฟฟ้า\":\"peazone\",\"ไม่ขออนุญาต\":\"no_permit\",\n  \"วันที่ออกหนังสือ NBTC\":\"nbtc_issue_date\",\"เลขที่ NBTC\":\"nbtc_no\",\n  \"วันที่อนุญาต NBTC\":\"nbtc_permit_date\",\"เลขที่อนุญาต NBTC\":\"nbtc_permit_no\",\n  \"วันที่ออกหนังสือ PEA/MEA\":\"pea_issue_date\",\n  \"เลขที่หนังสือออก/เลขที่เส้นทาง(CCM)\":\"pea_doc_no\",\n  \"เลขที่คำร้อง (TAMS)/เลขที่รับเรื่อง(CCM)\":\"tams_no\",\"เลขที่คำร้อง TAMS\":\"tams_no\",\n  \"เลขที่หนังสือค่าดำเนินการก่อน\":\"fee_doc_no\",\"ลงวันที่(ค่าดำเนินการ)\":\"fee_date\",\n  \"สถานะ PEA,MEA\":\"status\",\"สถานะ PEA/MEA\":\"status\",\"สถานะ\":\"status\",\n  \"วันเริ่มพาดสาย\":\"start_date\",\"จำนวนวัน\":\"days\",\n  \"เลขที่หนังสืออนุญาตพาดสาย\":\"permit_doc_no\",\"วันที่อนุญาตพาดสาย\":\"permit_date\",\n  \"เลขที่ อนุญาต\":\"permit_no\",\"เลขที่อนุญาต\":\"permit_no\",\"หมายเหตุ\":\"note\",\"Link เก็บเอกสาร\":\"doc_link\"\n};\nfunction cleanKey_(s){ return String(s).replace(/\\s+/g, \"\").replace(/\\./g, \"\"); }\nvar ALIAS_CLEAN = (function () {\n  var m = {};\n  for (var k in HEADER_ALIAS) { m[cleanKey_(k)] = HEADER_ALIAS[k]; }\n  return m;\n})();\nfunction headerToKey_(label) { return ALIAS_CLEAN[cleanKey_(label)] || label; }\n\nfunction getSheet_(name) {\n  var ss = SpreadsheetApp.openById(SHEET_ID);\n  var sh = ss.getSheetByName(name || DEFAULT_SHEET);\n  return sh || ss.getSheets()[0];\n}\n\n/** GET: ?ping=1 → ทดสอบการเชื่อมต่อ | ?sheet=SN → คืนข้อมูลทั้งหมดเป็น JSON array */\nfunction doGet(e) {\n  try {\n    if (e && e.parameter && e.parameter.ping) {\n      return json_({ok:true, msg:\"pong\", readPage:true, readPageSN:true, dashboardDates:true});\n    }\n    var sh = getSheet_(e && e.parameter ? e.parameter.sheet : \"\");\n    var values = sh.getDataRange().getValues();\n    if (values.length < 2) return json_([]);\n    var head = values[0];\n    var out = [];\n    for (var i = 1; i < values.length; i++) {\n      if (values[i].join(\"\") === \"\") continue; // ข้ามแถวว่าง\n      var row = {};\n      for (var j = 0; j < head.length; j++) {\n        var key = headerToKey_(head[j]);\n        row[key] = values[i][j];\n      }\n      out.push(row);\n    }\n    return json_(out);\n  } catch (err) {\n    return json_({ ok: false, error: String(err) });\n  }\n}\n\n/**\n * POST:\n *   เพิ่มแถว : body = {sheet:\"SN\", record:{node:..., ...}}\n *   แก้ไขแถว: body = {action:\"update\", sheet:\"SN\", key:\"node\", record:{node:..., ...}}\n *             (อัปเดตเฉพาะคอลัมน์ที่ส่งมา ไม่ทับคอลัมน์อื่น เช่น สมทบ/รวม)\n */\nfunction doPost(e) {\n  try {\n    var body = JSON.parse(e.postData.contents);\n    // ตรวจสิทธิ์ก่อนเขียน — เฉพาะอีเมลในทีมเท่านั้น\n    var auth = verifyUser_(body.token);\n    if (!auth.ok) return json_({ ok: false, authError: true, error: auth.error });\n    if (body.action === \"readPage\") {\n      return body.sheet === \"SN\" ? readPageSN_(body.offset, body.limit) : readPage_(body.sheet, body.offset, body.limit);\n    }\n\n    var sh = getSheet_(body.sheet);\n    var rec = body.record || {};\n    var who = auth.email;   // ใช้อีเมลที่ผ่านการตรวจสอบจริง (ปลอมไม่ได้)\n\n    if (body.action === \"update\") {\n      return (body.mode === \"so\") ? updateRowSO_(sh, rec, who) : updateRow_(sh, rec, body.key || \"node\", who);\n    }\n\n    return json_(appendRecord_(sh, rec, who));\n  } catch (err) {\n    return json_({ ok: false, error: String(err) });\n  }\n}\n\nfunction appendRecord_(sh, rec, who) {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(30000);\n  try {\n    var range = sh.getDataRange(), values = range.getValues(), formulas = range.getFormulas();\n    var head = values[0], keyCol = head.map(headerToKey_).indexOf(\"node\");\n    if (keyCol < 0) throw new Error(\"ไม่พบคอลัมน์ Service NODE\");\n    var node = String(rec.node == null ? \"\" : rec.node).trim().toUpperCase();\n    if (!node) throw new Error(\"กรุณาระบุ SN ก่อนบันทึก\");\n    for (var r = 1; r < values.length; r++) {\n      if (String(values[r][keyCol]).trim().toUpperCase() === node)\n        throw new Error(\"SN ซ้ำ: \" + rec.node + \" มีอยู่แล้วที่แถว \" + (r+1) + \" กรุณาแก้ไขรายการเดิม\");\n    }\n    // First unused record row: preserve formulas, even those displaying blank.\n    var target = values.length + 1;\n    for (var i = 1; i < values.length; i++) {\n      if (!values[i].some(function(v,c) { return !formulas[i][c] && v !== \"\" && v != null; }) && !formulas[i][keyCol]) {\n        target = i+1; break;\n      }\n    }\n    var writes = [];\n    for (var c = 0; c < head.length; c++) {\n      var key = headerToKey_(head[c]);\n      if (!Object.prototype.hasOwnProperty.call(rec,key) || rec[key] == null || rec[key] === \"\") continue;\n      if (target <= formulas.length && formulas[target-1][c])\n        throw new Error(\"ช่องที่จะบันทึกมีสูตรเดิม: แถว \" + target + \" คอลัมน์ \" + (c+1));\n      writes.push({col:c+1, value:toDate_(rec[key])});\n    }\n    for (var k in AUDIT_COLS) {\n      var col = head.indexOf(AUDIT_COLS[k]);\n      if (col >= 0 && target <= formulas.length && formulas[target-1][col])\n        throw new Error(\"ช่องประวัติการบันทึกมีสูตรเดิมที่แถว \" + target);\n    }\n    if (target > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), target-sh.getMaxRows());\n    writes.forEach(function(item) {\n      var cell = sh.getRange(target,item.col);\n      cell.setValue(item.value);\n      if (item.value instanceof Date && target > 2)\n        cell.setNumberFormat(sh.getRange(target-1,item.col).getNumberFormat());\n    });\n    stampAudit_(sh,1,target,who,true);\n    SpreadsheetApp.flush();\n    return {ok:true, appended:writes.length, row:target};\n  } finally { lock.releaseLock(); }\n}\n\n\n/** ค้นหาแถวจากค่า key (เช่น node) แล้วอัปเดตเฉพาะคอลัมน์ที่ส่งมา */\nfunction updateRow_(sh, rec, keyField, who) {\n  var values = sh.getDataRange().getValues();\n  var head = values[0];\n  var keyCol = -1;\n  for (var c = 0; c < head.length; c++) {\n    if (headerToKey_(head[c]) === keyField) { keyCol = c; break; }\n  }\n  if (keyCol < 0) return json_({ ok: false, error: \"ไม่พบคอลัมน์ key: \" + keyField });\n\n  var target = String(rec[keyField]);\n  for (var r = 1; r < values.length; r++) {\n    if (String(values[r][keyCol]) === target) {\n      // เขียนทีละช่องเฉพาะคอลัมน์ที่ฟอร์มมีค่า (เก็บคอลัมน์อื่นไว้เหมือนเดิม)\n      for (var cc = 0; cc < head.length; cc++) {\n        var key = headerToKey_(head[cc]);\n        if (rec.hasOwnProperty(key)) {\n          sh.getRange(r + 1, cc + 1).setValue(rec[key] != null ? toDate_(rec[key]) : \"\");\n        }\n      }\n      stampAudit_(sh, 1, r + 1, who, false);   // ประทับ แก้ไขล่าสุดโดย/เวลา\n      return json_({ ok: true, updated: r + 1 });\n    }\n  }\n  return json_({ ok: false, error: \"ไม่พบแถวที่ \" + keyField + \" = \" + target });\n}\n\n// ===== Service Order: หัวตารางอยู่แถว 2, คอลัมน์ตัวเลขไม่มีหัว (อ้างตำแหน่งจาก VPN/Province) =====\nfunction soColMap_(header) {\n  function find(l) { return header.indexOf(l); }\n  var node = find(\"VPN\"), prov = find(\"Province\");\n  var paired=(documentLabel,dateLabel,before)=>{\n    var at=find(documentLabel),di=at+(before?-1:1);\n    return at>=0&&header[di]===dateLabel?di:-1;\n  };\n  return {\n    \n    so_id:find(\"Service Order\"), so_date:find(\"วันที่ SO\"),\n    nbtc_issue_date:paired(\"เลขที่ NBTC\",\"วันที่ NBTC\",true), nbtc_permit_date:paired(\"เลขที่เห็นชอบ NBTC\",\"วันที่ NBTC\",true),\n    pea_issue_date:paired(\"เลขที่หนังสือออก\",\"วันที่ออกเอกสาร\",true), permit_date:paired(\"เลขที่หนังสืออนุญาตพาดสาย\",\"ลงวันที่\",false),\n    over_100:find(\"เกิน 100 mm.\"),\n    node: node, year: node > 0 ? node - 1 : -1,\n    route: find(\"ชื่อเส้นทาง\"), prov: prov,\n    core: prov >= 0 ? prov + 1 : -1, diameter: prov >= 0 ? prov + 2 : -1,\n    km: prov >= 0 ? prov + 3 : -1, poles: prov >= 0 ? prov + 4 : -1,\n    zone: find(\"เขต\"), peazone: find(\"เขตการไฟฟ้า\"), no_permit: find(\"ไม่ขอ Permission\"),\n    nbtc_no: find(\"เลขที่ NBTC\"), nbtc_approve_no: find(\"เลขที่เห็นชอบ NBTC\"),\n    pea_doc_no: find(\"เลขที่หนังสือออก\"), tams_no: find(\"เลขที่คำร้อง (TAMS)\"),\n    status: find(\"สถานะ PEA,MEA\"), permit_doc_no: find(\"เลขที่หนังสืออนุญาตพาดสาย\"),\n    permit_no: find(\"เลขที่ อนุญาต\"), origin: find(\"ต้นทาง\"), dest: find(\"ปลายทาง\"),\n    note: find(\"หมายเหตุ\"), doc_link: find(\"Link เก็บเอกสาร\")\n  };\n}\n// อ่านทุกแถวรวมแถวที่ถูกซ่อนด้วย filter ในชีต; gviz ส่งมาเฉพาะแถวที่มองเห็น\nfunction readPage_(sheetName, offset, limit) {\n  if (sheetName !== \"Service Order\") return json_({ ok: false, error: \"readPage รองรับเฉพาะ Service Order\" });\n  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(sheetName);\n  if (!sh) return json_({ ok: false, error: \"ไม่พบชีต Service Order\" });\n  var head = sh.getRange(2, 1, 1, sh.getLastColumn()).getDisplayValues()[0]\n    .map(function (v) { return String(v || \"\").replace(/\\s+/g, \" \").trim(); });\n  var map = soColMap_(head);\n  if (map.node < 0 || map.route < 0 || map.pea_doc_no < 0) {\n    return json_({ ok: false, error: \"หัวคอลัมน์ Service Order ไม่ตรงกับโค้ด\" });\n  }\n  var start = Math.max(0, Math.floor(Number(offset) || 0));\n  var pageSize = Math.min(1500, Math.max(1, Math.floor(Number(limit) || 1000)));\n  var total = Math.max(0, sh.getLastRow() - 2);\n  var count = Math.min(pageSize, Math.max(0, total - start));\n  if (!count) return json_({ ok: true, offset: start, total: total, rows: [] });\n  var maxCol = 0;\n  for (var k in map) if (map[k] > maxCol) maxCol = map[k];\n  var vals = sh.getRange(start + 3, 1, count, maxCol + 1).getValues();\n  var rows = [];\n  for (var i = 0; i < vals.length; i++) {\n    var row = {};\n    for (var key in map) {\n      var col = map[key];\n      if (col < 0) continue;\n      var value = vals[i][col];\n      if(value instanceof Date){\n        try { value=Utilities.formatDate(value,sh.getParent().getSpreadsheetTimeZone(),key===\"year\"?\"yyyy\":\"yyyy-MM-dd\"); }\n        catch(err) { value=sh.getRange(start+3+i,col+1).getDisplayValue(); }\n      }\n      row[key] = value == null ? \"\" : value;\n    }\n    if (row.node || row.route) rows.push(row);\n  }\n  return json_({ ok: true, offset: start, total: total, rows: rows });\n}\n\nfunction readPageSN_(offset, limit) {\n  var ss = SpreadsheetApp.openById(SHEET_ID);\n  var sh = ss.getSheetByName(\"SN\");\n  var width = sh ? sh.getLastColumn() : 0;\n  if (!width) return json_({ok:false, error:\"ไม่พบหัวตาราง SN\"});\n  var keys = sh.getRange(1, 1, 1, width).getDisplayValues()[0].map(function (label) {\n    var key = cleanKey_(label);\n    return Object.prototype.hasOwnProperty.call(ALIAS_CLEAN, key) ? ALIAS_CLEAN[key] : \"\";\n  });\n  if (keys.indexOf(\"node\") < 0) return json_({ok:false, error:\"ไม่พบหัวคอลัมน์ Service NODE\"});\n  var start = Math.max(0, Math.floor(Number(offset) || 0));\n  var pageSize = Math.min(1500, Math.max(1, Math.floor(Number(limit) || 1000)));\n  var total = Math.max(0, sh.getLastRow() - 1);\n  var count = Math.min(pageSize, Math.max(0, total - start));\n  var zone = String(ss.getSpreadsheetTimeZone() || \"\");\n  var range = count ? sh.getRange(start + 2, 1, count, width) : null;\n  var displayed;\n  var rows = range ? range.getValues().map(function (cells, index) {\n    var row = {};\n    keys.forEach(function (key, col) {\n      if (!key || (row[key] != null && row[key] !== \"\")) return;\n      var value = cells[col];\n      if (!(value instanceof Date)) {\n        row[key] = value;\n        return;\n      }\n      try {\n        if (zone) {\n          row[key] = Utilities.formatDate(value, zone, key === \"year\" ? \"yyyy\" : \"yyyy-MM-dd\");\n          return;\n        }\n      } catch (err) {\n        // Use the sheet's displayed date if Apps Script rejects its time zone.\n      }\n      if (!displayed) displayed = range.getDisplayValues();\n      row[key] = displayed[index][col];\n    });\n    return row;\n  }).filter(function (row) { return row.node || row.route; }) : [];\n  return json_({ok:true, offset:start, total:total, rows:rows});\n}\n\nfunction updateRowSO_(sh, rec, who) {\n  var values = sh.getDataRange().getValues();\n  if (values.length < 3) return json_({ ok: false, error: \"ชีต Service Order ไม่มีข้อมูล\" });\n  var header = values[1].map(function (v) { return v == null ? \"\" : String(v).replace(/\\s+/g, \" \").trim(); });\n  var map = soColMap_(header);\n  var keyCol = map.node;\n  if (keyCol == null || keyCol < 0) return json_({ ok: false, error: \"ไม่พบคอลัมน์ VPN\" });\n  var target = String(rec.node);\n  for (var r = 2; r < values.length; r++) {\n    if (String(values[r][keyCol]) === target) {\n      for (var k in map) {\n        // Newly exposed dashboard fields are read-only; preserve source dates and IDs on edits.\n        if ([\"so_id\",\"so_date\",\"nbtc_issue_date\",\"nbtc_permit_date\",\"pea_issue_date\",\"permit_date\",\"over_100\"].indexOf(k) >= 0) continue;\n        var col = map[k];\n        if (col >= 0 && rec.hasOwnProperty(k)) {\n          sh.getRange(r + 1, col + 1).setValue(rec[k] != null ? toDate_(rec[k]) : \"\");\n        }\n      }\n      stampAudit_(sh, 2, r + 1, who, false);   // ประทับ แก้ไขล่าสุดโดย/เวลา (หัวอยู่แถว 2)\n      return json_({ ok: true, updated: r + 1, mode: \"so\" });\n    }\n  }\n  return json_({ ok: false, error: \"ไม่พบแถว VPN = \" + target });\n}\n\n// ===== Audit: ผู้บันทึก / เวลา (สร้างคอลัมน์ให้อัตโนมัติถ้ายังไม่มี) =====\nvar AUDIT_COLS = {\n  created_by: \"ผู้บันทึก\", created_at: \"วันเวลาที่บันทึก\",\n  updated_by: \"แก้ไขล่าสุดโดย\", updated_at: \"วันเวลาที่แก้ไข\"\n};\nfunction ensureAuditCols_(sh, headerRow) {\n  var lastCol = sh.getLastColumn();\n  var header = sh.getRange(headerRow, 1, 1, lastCol).getValues()[0]\n    .map(function (v) { return String(v).replace(/\\s+/g, \" \").trim(); });\n  var cols = {};\n  for (var key in AUDIT_COLS) {\n    var label = AUDIT_COLS[key];\n    var i = header.indexOf(label);\n    if (i < 0) { lastCol++; sh.getRange(headerRow, lastCol).setValue(label); i = lastCol - 1; header.push(label); }\n    cols[key] = i;\n  }\n  return cols;\n}\nfunction stampAudit_(sh, headerRow, dataRow, who, isNew) {\n  var cols = ensureAuditCols_(sh, headerRow);\n  var now = new Date();\n  if (isNew) {\n    sh.getRange(dataRow, cols.created_by + 1).setValue(who);\n    sh.getRange(dataRow, cols.created_at + 1).setValue(now).setNumberFormat(\"d/M/yyyy HH:mm\");\n  }\n  sh.getRange(dataRow, cols.updated_by + 1).setValue(who);\n  sh.getRange(dataRow, cols.updated_at + 1).setValue(now).setNumberFormat(\"d/M/yyyy HH:mm\");\n}\n\n// แปลงสตริงวันที่ ISO \"yyyy-mm-dd\" → Date จริง (ใช้ local เลี่ยง timezone เพี้ยน)\n// ค่าอื่นคืนเดิม เพื่อให้ชีตจัดฟอร์แมตวันที่ให้เอง (เช่น \"12 มิ.ย. 26\")\nfunction toDate_(v) {\n  if (typeof v === \"string\") {\n    var m = v.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\n    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));\n  }\n  return v;\n}\n\nfunction json_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n";
 $("codeBox").textContent = APPS_SCRIPT;
 $("copyCode").onclick=()=>{
   navigator.clipboard.writeText(APPS_SCRIPT).then(()=>toast("คัดลอกโค้ดแล้ว","ok"),
@@ -1783,109 +1490,87 @@ const SAMPLE = [
 $("seedBtn").onclick=()=>{ DATA = SAMPLE.map(r=>({...r})); fillSelects(); page=1; apply(); toast("โหลดข้อมูลตัวอย่าง "+DATA.length+" รายการ","ok"); };
 
 // ---------- Dashboard ----------
-const isApproved = s => s==="อนุญาต" || s==="อนุุญาต";   // รวม typo
-// แปลงปี พ.ศ.→ค.ศ. (ถ้า >=2400) คืน null ถ้าไม่สมเหตุผล
-function normYear(y){ y=parseInt(y); if(isNaN(y)) return null; if(y>=2400 && y<3000) y-=543; return (y>=2000 && y<=2100) ? y : null; }
-function statOf(rows){
-  let approved=0, pending=0, km=0;
-  rows.forEach(r=>{
-    const s = (r.status==null?"":String(r.status).trim());
-    if(isApproved(s)) approved++;
-    else if(s==="" || s==="-") pending++;       // ยังไม่ระบุผล = อยู่ระหว่างดำเนินการ
-    km += parseFloat(r.km)||0;
-  });
-  return { total: rows.length, approved, pending, km };
+// Dashboard definitions: source statuses are never rewritten.
+const isApproved = s => ["อนุญาต","อนุุญาต"].includes(String(s||"").trim());
+const dashStatus = r => String(r.status||"").trim();
+const isWaiting = r => dashStatus(r)==="รอดำเนินการ";
+const isDenied = r => /^(ไม่อนุญาต|เส้นทางวิกฤต|วิกฤต|เกิน\s*100\s*(มม\.?|mm\.?))$/i.test(dashStatus(r));
+function normYear(y){ y=Number(y); if(y>=2400&&y<3000)y-=543; return Number.isInteger(y)&&y>=1900&&y<=2100?y:null; }
+const fmtN = n => Number(n).toLocaleString("th-TH");
+const fmtK = n => Number(n).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const DASH_MONTHS=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+function dashDate(value){
+  if(value==null||value==="")return null;
+  const s=String(value).trim(); let y,m,d,hit;
+  if((hit=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:T.*)?$/))){y=normYear(hit[1]);m=+hit[2];d=+hit[3];}
+  else if((hit=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s.*)?$/))){y=normYear(hit[3]);m=+hit[2];d=+hit[1];}
+  else if((hit=s.match(/^(\d{1,2})\s+([^\s]+)\s+(\d{4})(?:\s.*)?$/))){y=normYear(hit[3]);m=DASH_MONTHS.indexOf(hit[2])+1;d=+hit[1];}
+  else return null;
+  if(!y||m<1||m>12||d<1||d>31)return null;
+  const dt=new Date(Date.UTC(y,m-1,d));
+  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?{y,mo:m,d}:null;
 }
-function byYear(rows){
-  const m={};
-  rows.forEach(r=>{ const y=normYear(r.year); if(y!=null) m[y]=(m[y]||0)+1; });
-  return m;
+function statOf(rows){return {total:rows.length,approved:rows.filter(r=>isApproved(dashStatus(r))).length,pending:rows.filter(isWaiting).length,km:rows.reduce((n,r)=>n+(Number(String(r.km??"").replace(/,/g,""))||0),0)};}
+let dashScope="all", dashLoadError="";
+const dashEvents=[
+  {key:"new",label:"ขอใหม่",color:"#e86a1c",desc:"ยังไม่มีวันที่รับงานที่ยืนยันได้",field:null},
+  {key:"nbtc",label:"ขอ กสทช.",color:"#2a66b8",desc:"วันที่ออกหนังสือ NBTC",field:"nbtc_issue_date"},
+  {key:"approved",label:"กสทช. อนุมัติ",color:"#168d91",desc:"วันที่อนุญาต NBTC",field:"nbtc_permit_date"},
+  {key:"power",label:"ไฟฟ้าอนุญาต",color:"#1a8f57",desc:"วันที่อนุญาตพาดสาย",field:"permit_date"},
+  {key:"denied",label:"ไม่อนุญาต",color:"#c23e2c",desc:"เส้นทางวิกฤต / เกิน 100 มม. · ยังไม่มีวันที่แจ้งผล",field:null}
+];
+function dashboardRows(){return (dashScope==="so"?[]:(WORKSPACES.sn.cache||[]).map((r,i)=>({...r,_ws:"sn",_index:i}))).concat(dashScope==="sn"?[]:(WORKSPACES.so.cache||[]).map((r,i)=>({...r,_ws:"so",_index:i})));}
+function monthlyEvents(rows,year,month){
+  return dashEvents.map(e=>e.field?rows.filter(r=>{const date=dashDate(r[e.field]);return (e.key!=="power"||isApproved(dashStatus(r)))&&date&&date.y===year&&(!month||date.mo===month);}).length:null);
 }
-function statusColor(s){
-  return ({"อนุญาต":"var(--green)","รอดำเนินการ":"var(--yellow)","ไม่อนุญาต":"var(--red)","อยู่ระหว่างดำเนินการ":"var(--blue)"})[s] || "var(--accent)";
-}
-const fmtN = n => Number(n).toLocaleString();
-const fmtK = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
-
 async function openDashboard(){
-  $("dashCards").innerHTML = '<div class="dash-empty">⏳ กำลังโหลดข้อมูล SN + Service Order…</div>';
-  try{
-    await Promise.all([ensureLoaded("sn"), ensureLoaded("so")]);
-    renderDashboard();
-  }catch(err){
-    $("dashCards").innerHTML = `<div class="dash-empty">โหลดแดชบอร์ดไม่สำเร็จ: ${esc(err.message)}</div>`;
-  }
+  $("dashCards").innerHTML='<div class="dash-empty">กำลังโหลดข้อมูล SN และ SO ทุกแถว…</div>';
+  dashLoadError="";
+  try{await Promise.all([ensureLoaded("sn"),ensureLoaded("so")]);}
+  catch(e){dashLoadError=e.message||"โหลดข้อมูลไม่สำเร็จ";}
+  renderDashboard();
 }
 function renderDashboard(){
-  const sn = WORKSPACES.sn.cache||[], so = WORKSPACES.so.cache||[];
-  const a = statOf(sn), b = statOf(so);
-  const card=(v,l,sub,cls)=>`<div class="dcard ${cls||''}"><div class="dv">${v}</div><div class="dl">${l}</div>${sub?`<div class="ds">${sub}</div>`:''}</div>`;
-  $("dashCards").innerHTML = `<div class="dash-cards">
-    ${card(fmtN(a.total),"SN ทั้งหมด","อนุญาต "+fmtN(a.approved)+" • รอดำเนินการ "+fmtN(a.pending),"blue")}
-    ${card(fmtN(b.total),"Service Order ทั้งหมด","อนุญาต "+fmtN(b.approved)+" • รอดำเนินการ "+fmtN(b.pending),"green")}
-    ${card(fmtN(a.total+b.total),"รวมทั้งหมด (SN + SO)","")}
-    ${card(fmtN(a.approved+b.approved),"อนุญาตแล้ว (รวม)","SN "+fmtN(a.approved)+" • SO "+fmtN(b.approved),"green")}
-    ${card(fmtN(a.pending+b.pending),"รอ/ระหว่างดำเนินการ (ยังไม่ระบุผล)","SN "+fmtN(a.pending)+" • SO "+fmtN(b.pending),"yellow")}
-    ${card(fmtK(a.km+b.km),"ระยะทางรวม (km)","SN "+fmtK(a.km)+" • SO "+fmtK(b.km),"")}
-  </div>`;
-  renderYearChart(sn, so);
-  renderStatusChart(sn.concat(so));
-  setupMonthly(sn);
+  document.querySelectorAll("[data-dash-scope]").forEach(b=>{b.classList.toggle("active",b.dataset.dashScope===dashScope);b.setAttribute("aria-pressed",String(b.dataset.dashScope===dashScope));});
+  if(dashLoadError||!WORKSPACES.sn.cache||!WORKSPACES.so.cache){
+    $("dashCards").innerHTML='<div class="dash-alert">'+esc(dashLoadError||"ข้อมูลยังโหลดไม่ครบ")+' — กรุณารีเฟรช ไม่แสดงยอดบางส่วนเป็นยอดรวม</div>';
+    ["dashActivity","dashMonthly","dashBacklog","dashCompare","dashQuality"].forEach(id=>$(id).innerHTML="");return;
+  }
+  const rows=dashboardRows(),a=statOf(rows);
+  const card=(v,label,sub,color)=>`<div class="dcard" style="--dash-color:${color}"><div class="dl">${label}</div><div class="dv">${v}</div><div class="ds">${sub}</div></div>`;
+  $("dashCards").innerHTML='<div class="dash-cards">'+card(fmtN(a.total),"รายการทั้งหมด","รายการ · "+(dashScope==="all"?"SN + SO":dashScope.toUpperCase()),"#e86a1c")+card(fmtN(a.approved),"อนุญาตแล้ว","รายการ · สถานะปัจจุบัน","#1a8f57")+card(fmtN(a.pending),"รอดำเนินการ","รายการ · ยังไม่เริ่มกระบวนการ","#b9840f")+card(fmtK(a.km),"ระยะทางรวม","กม.","#8062b2")+'</div>';
+  const ys=new Set([new Date().getFullYear()]);
+  rows.forEach(r=>dashEvents.forEach(e=>{const dt=e.field&&dashDate(r[e.field]);if(dt)ys.add(dt.y);}));
+  const sel=$("dashMonthYear"),previous=+sel.value;
+  sel.innerHTML=[...ys].sort((x,y)=>y-x).map(y=>`<option value="${y}">${y}</option>`).join("");
+  sel.value=String(ys.has(previous)?previous:new Date().getFullYear());
+  renderMonthlyDashboard();
+  const selected=dashScope==="all"?["sn","so"]:[dashScope];
+  $("dashCompare").innerHTML='<div class="dash-scroll"><table><thead><tr><th>ชุดข้อมูล</th><th>ทั้งหมด</th><th>อนุญาตแล้ว</th><th>รอดำเนินการ</th><th>ระยะทาง (กม.)</th></tr></thead><tbody>'+selected.map(key=>{const s=statOf(WORKSPACES[key].cache);return `<tr><td>${key.toUpperCase()}</td><td>${fmtN(s.total)}</td><td>${fmtN(s.approved)}</td><td>${fmtN(s.pending)}</td><td>${fmtK(s.km)}</td></tr>`;}).join("")+'</tbody></table></div><p class="dash-note">ตารางแสดงบางสถานะ จึงไม่รวมเป็นยอดทั้งหมด · นับตามแถวงานต้นทาง ไม่รวมแถวว่าง</p>';
+  renderBacklog(rows);
+  const unknown=rows.filter(r=>!dashStatus(r)||dashStatus(r)==="-").length;
+  const coverage=dashEvents.filter(e=>e.field).map(e=>`${e.label}: มีวันที่ ${fmtN(rows.filter(r=>dashDate(r[e.field])).length)} / ${fmtN(rows.length)}`);
+  const denied=rows.filter(isDenied).length;
+  const waitingWithDates=rows.filter(r=>isWaiting(r)&&["nbtc_issue_date","nbtc_permit_date","pea_issue_date","permit_date"].some(k=>dashDate(r[k]))).length;
+  $("dashQuality").innerHTML=`<summary>แหล่งข้อมูลและข้อจำกัดการนับ</summary><p>${esc(coverage.join(" · "))}</p><p>สถานะว่าง/ไม่ระบุ ${fmtN(unknown)} รายการ ไม่จัดเป็นงานค้าง · ไม่อนุญาตปัจจุบัน ${fmtN(denied)} รายการ (ไม่มีวันที่แจ้งผลสำหรับสรุปรายเดือน)</p><p>ควรตรวจสอบ: รอดำเนินการแต่มีวันที่ในกระบวนการแล้ว ${fmtN(waitingWithDates)} รายการ — ยังคงนับตามสถานะต้นฉบับ ไม่เปลี่ยนสถานะเอง</p><p>SO: V วันที่ยื่น NBTC, X วันที่ NBTC อนุมัติ, AG วันที่หนังสืออนุญาตพาดสาย, AE สถานะ · SN: P, R, AB และ Z ตามลำดับ</p><p>ขอใหม่: ยังไม่มีวันรับงานที่ยืนยันได้ทั้งสองชุด จึงไม่ใช้วันที่ SO / ปี SN / วันที่บันทึกแทน · ไม่อนุญาต: จัดกลุ่มเฉพาะข้อความสถานะไม่อนุญาต / เส้นทางวิกฤต / เกิน 100 มม. ไม่ตีความธง “เกิน 100 mm.” ค่า 1 เป็นผลปฏิเสธโดยอัตโนมัติ</p><p>ยอด กสทช. นับจากวันที่แต่ละขั้นตอน งานเดียวจึงเกิดได้หลายเหตุการณ์ในเดือนเดียว · ไฟฟ้าอนุญาตต้องมีวันที่และสถานะอนุญาต เนื่องจากช่องวันที่เดียวกันมีการบันทึกในงานเส้นทางวิกฤตด้วย · ไม่สามารถสร้างประวัติทุกครั้งที่ยื่นซ้ำจากวันที่ล่าสุดเพียงช่องเดียว</p>`;
 }
-function renderYearChart(sn, so){
-  const ySN=byYear(sn), ySO=byYear(so);
-  const years=[...new Set([...Object.keys(ySN),...Object.keys(ySO)])].map(Number).sort((x,y)=>x-y);
-  if(!years.length){ $("dashYear").innerHTML='<div class="dash-empty">ไม่มีข้อมูลปี</div>'; return; }
-  const max=Math.max(1,...years.map(y=>Math.max(ySN[y]||0,ySO[y]||0)));
-  $("dashYear").innerHTML = `<div class="vbars">`+years.map(y=>{
-    const va=ySN[y]||0, vb=ySO[y]||0;
-    return `<div class="vcol"><div class="vgroup">
-      <div class="vbar sn" style="height:${(va/max*100).toFixed(1)}%" title="SN ${y}: ${fmtN(va)}"></div>
-      <div class="vbar so" style="height:${(vb/max*100).toFixed(1)}%" title="Service Order ${y}: ${fmtN(vb)}"></div>
-    </div><div class="vlbl">${y}</div></div>`;
-  }).join("")+`</div>`;
+function renderMonthlyDashboard(){
+  const rows=dashboardRows(),year=+$("dashMonthYear").value,month=+$("dashMonth").value,counts=monthlyEvents(rows,year,month);
+  $("dashActivity").innerHTML=dashEvents.map((e,i)=>`<div class="activity-card" style="--event-color:${e.color}"><div class="activity-label">${e.label}</div><strong>${counts[i]===null?"—":fmtN(counts[i])}</strong><span> รายการ</span><p>${e.desc}</p></div>`).join("")+`<div class="activity-card" style="--event-color:#b9840f"><div class="activity-label">งานค้าง</div><strong>${fmtN(rows.filter(isWaiting).length)}</strong><span> รายการ</span><p>รอดำเนินการ · ยังไม่เริ่ม<br>สถานะปัจจุบัน ไม่ใช่ยอดย้อนหลัง</p></div>`;
+  const series=dashEvents.filter(e=>e.field),data=Array.from({length:12},(_,i)=>monthlyEvents(rows,year,i+1));
+  const max=Math.max(1,...data.flat().filter(n=>n!==null));
+  $("dashMonthly").innerHTML='<p class="dash-note">จำนวนเหตุการณ์รายเดือน ปี '+year+' · เดือนที่เลือก '+DASH_MONTHS[month-1]+' · แกนตั้ง 0–'+fmtN(max)+' รายการ</p><div class="vbars">'+data.map((values,i)=>`<div class="vcol ${i+1===month?'selected-month':''}"><div class="vgroup">${series.map(e=>{const n=values[dashEvents.indexOf(e)];return `<div class="vbar" style="background:${e.color};height:${n/max*100}%;min-height:${n?3:0}px" title="${e.label} ${DASH_MONTHS[i]} ${year}: ${fmtN(n)} รายการ"></div>`;}).join("")}</div><div class="vlbl">${DASH_MONTHS[i]}</div></div>`).join("")+'</div><div class="dash-legend">'+series.map(e=>`<span><i style="background:${e.color}"></i>${e.label}</span>`).join("")+'</div><p class="dash-note">ขอใหม่ / ไม่อนุญาต: ยังไม่มีวันที่รองรับ จึงไม่แสดงเส้นกราฟ · งานค้างเป็นยอดปัจจุบันแยกจากเหตุการณ์รายเดือน</p>';
 }
-function renderStatusChart(rows){
-  const m={};
-  rows.forEach(r=>{ const s=(r.status==null||r.status==="")?"(ไม่ระบุ)":String(r.status); m[s]=(m[s]||0)+1; });
-  const arr=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,8);
-  if(!arr.length){ $("dashStatus").innerHTML='<div class="dash-empty">ไม่มีข้อมูล</div>'; return; }
-  const max=Math.max(1,...arr.map(e=>e[1]));
-  $("dashStatus").innerHTML=`<div class="hbars">`+arr.map(([s,c])=>`
-    <div class="hrow"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s)}">${esc(s)}</div>
-    <div class="htrack"><div class="hfill" style="width:${(c/max*100).toFixed(1)}%;background:${statusColor(s)}"></div></div>
-    <div class="hval">${fmtN(c)}</div></div>`).join("")+`</div>`;
+function renderBacklog(rows){
+  const pending=rows.filter(isWaiting);
+  $("dashBacklog").innerHTML=`<p class="dash-note">รอดำเนินการ · ยังไม่เริ่มกระบวนการ · ปัจจุบัน ${fmtN(pending.length)} รายการ</p><div class="dash-scroll backlog-scroll"><table><thead><tr><th>ชุดข้อมูล / รหัส</th><th>รายการงาน</th><th>ดูรายการ</th></tr></thead><tbody>`+pending.slice(0,100).map((r,i)=>`<tr><td>${r._ws.toUpperCase()}<br>${esc(r.node)}</td><td>${esc(r.route)}</td><td><button class="btn btn-ghost btn-sm" data-backlog-index="${i}">ดู</button></td></tr>`).join("")+`</tbody></table></div><p class="dash-note">${pending.length?'แสดงสูงสุด 100 รายการแรกตามลำดับต้นทาง':'ไม่มีงานรอดำเนินการ'} · ไม่มีคอลัมน์ผู้รับผิดชอบที่ยืนยันได้ จึงไม่ใช้ชื่อผู้บันทึกแทน</p>`;
+  $("dashBacklog").querySelectorAll("[data-backlog-index]").forEach(b=>b.onclick=()=>{const r=pending[+b.dataset.backlogIndex];switchWorkspace(r._ws);document.querySelector('.tab[data-tab="search"]').click();openDetail(r._index);});
 }
-// แยกปี(ค.ศ.)+เดือน จากวันที่ ISO โดยแปลง พ.ศ.→ค.ศ. และกรองปีเพี้ยน
-function dymonth(d){
-  const m=String(d).match(/^(\d{4})-(\d{2})/); if(!m) return null;
-  const y=normYear(m[1]); if(y==null) return null;
-  return { y, mo:+m[2] };
-}
-function setupMonthly(sn){
-  const ys=new Set();
-  sn.forEach(r=>{ const dm=dymonth(r.nbtc_issue_date||r.pea_issue_date||""); if(dm) ys.add(dm.y); });
-  const years=[...ys].sort((x,y)=>y-x);
-  const sel=$("dashMonthYear");
-  const cur = (sel.value && years.includes(+sel.value)) ? +sel.value : (years[0]||new Date().getFullYear());
-  sel.innerHTML = years.length ? years.map(y=>`<option ${y===cur?'selected':''}>${y}</option>`).join("") : `<option>${new Date().getFullYear()}</option>`;
-  sel.onchange=()=>renderMonthly(sn, +sel.value);
-  renderMonthly(sn, cur);
-}
-function renderMonthly(sn, year){
-  const counts=new Array(12).fill(0);
-  sn.forEach(r=>{ const dm=dymonth(r.nbtc_issue_date||r.pea_issue_date||""); if(dm&&dm.y===year) counts[dm.mo-1]++; });
-  const max=Math.max(1,...counts);
-  const mon=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
-  $("dashMonthly").innerHTML=`<div class="vbars">`+counts.map((c,i)=>
-    `<div class="vcol"><div class="vgroup"><div class="vbar sn" style="height:${(c/max*100).toFixed(1)}%" title="${mon[i]} ${year}: ${c}">${c?`<span class="bval">${c}</span>`:''}</div></div><div class="vlbl">${mon[i]}</div></div>`
-  ).join("")+`</div>`;
-}
-$("dashRefresh").onclick=async()=>{
-  WORKSPACES.sn.cache=null; WORKSPACES.so.cache=null;
-  await openDashboard();
-  DATA = WORKSPACES[WS].cache || []; fillSelects(); apply();   // sync หน้าค้นหาด้วย
-};
+document.querySelectorAll("[data-dash-scope]").forEach(b=>b.onclick=()=>{dashScope=b.dataset.dashScope;renderDashboard();});
+$("dashMonth").value=String(new Date().getMonth()+1);
+$("dashMonth").onchange=renderMonthlyDashboard;
+$("dashMonthYear").onchange=renderMonthlyDashboard;
+$("dashRefresh").onclick=async()=>{WORKSPACES.sn.cache=null;WORKSPACES.so.cache=null;await openDashboard();DATA=WORKSPACES[WS].cache||[];fillSelects();apply();};
 
 // ---------- Auth wiring ----------
 $("authCancel").onclick=()=>{ pendingAfterLogin=null; $("authModal").classList.remove("show"); };
@@ -1901,7 +1586,8 @@ restoreAuth();
 renderAuthUI();
 if(!authUser) showGate();   // ถ้ายังไม่มี session ที่ใช้ได้ → โชว์หน้า login ทันที (กันจอกะพริบถ้า session ยังไม่หมดอายุ)
 initGoogleAuth();
-if(authToken) loadDirect();
+// เชื่อมตรง + โหลดข้อมูลจาก workspace ปัจจุบันอัตโนมัติเมื่อเปิดแอป
+if(authUser) loadDirect();
 </script>
 <script>
 (function(){
