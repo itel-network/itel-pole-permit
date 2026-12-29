@@ -1327,24 +1327,38 @@ async function readAllRows(w){
   if(!capability.readPage || !capability.dashboardDates || (w.sheet==="SN" && !capability.readPageSN))
     throw new Error("ต้องอัปเดตและ redeploy Apps Script เวอร์ชันใหม่ก่อนโหลด "+w.title);
   const pageSize = 1500;
+  const progress=(loaded,total)=>{
+    w.progress={loaded,total};
+    const target=$("dashCards");
+    if(target && !WORKSPACES.sn.cache || target && !WORKSPACES.so.cache){
+      target.innerHTML='<div class="dash-empty">กำลังโหลดข้อมูลทุกแถว… '+["sn","so"].map(k=>{const x=WORKSPACES[k];return x.title+": "+(x.cache?x.cache.length.toLocaleString()+" รายการ":x.progress?x.progress.loaded.toLocaleString()+" / "+x.progress.total.toLocaleString()+" แถว":"กำลังเชื่อมต่อ");}).join(" · ")+'</div>';
+    }
+  };
   const readPage = async offset=>{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),120000);
+    try{
     const res = await fetch(settings.url, {
       method:"POST", mode:"cors", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      signal:controller.signal,
       body:JSON.stringify({action:"readPage", sheet:w.sheet, offset, limit:pageSize, token:authToken})
     });
     const j = await res.json();
     if(!j || j.ok!==true || j.offset!==offset || !Array.isArray(j.rows)) throw writeError_(j, "โหลด "+w.title+" ไม่สำเร็จ");
     return j;
+    }finally{clearTimeout(timeout);}
   };
   const first = await readPage(0);
   const parts = [first.rows];
   const total = first.total;
   if(!Number.isInteger(total) || total<0) throw new Error("จำนวนแถวจาก "+w.title+" ไม่ถูกต้อง");
+  progress(Math.min(pageSize,total),total);
   if(ws()===w) $("tblInfo").textContent=`กำลังโหลด ${w.title} ${Math.min(pageSize,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
   for(let offset=pageSize; offset<total; offset+=pageSize*3){
     const offsets = [offset, offset+pageSize, offset+pageSize*2].filter(x=>x<total);
     const batch = await Promise.all(offsets.map(readPage));
+    if(batch.some(p=>p.total!==total))throw new Error("จำนวนแถวเปลี่ยนระหว่างโหลด กรุณารีเฟรชข้อมูลใหม่");
     batch.forEach(x=>parts.push(x.rows));
+    progress(Math.min(offset+pageSize*batch.length,total),total);
     if(ws()===w) $("tblInfo").textContent=`กำลังโหลด ${w.title} ${Math.min(offset+pageSize*batch.length,total).toLocaleString()} / ${total.toLocaleString()} แถว…`;
   }
   const rows = w.sheet==="SN" ? parts.flat().map(normalizeRow) : parts.flat();
